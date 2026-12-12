@@ -92,6 +92,10 @@ nav.tabs::-webkit-scrollbar{display:none}
 .lnk{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--ink);text-decoration:none;min-width:0;transition:border-color .15s,transform .15s}
 .lnk:hover{border-color:var(--accent);transform:translateY(-1px)}
 .lnk .badge{flex:0 0 28px;height:28px;border-radius:6px;display:grid;place-items:center;font-weight:700;font-size:13px;color:#fff}
+.lnk .badge{position:relative;overflow:hidden}
+.lnk .badge .fav{position:absolute;inset:4px;width:20px;height:20px;opacity:0}
+.lnk .badge.has-fav{background:#fff !important;color:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.lnk .badge.has-fav .fav{opacity:1}
 .lnk .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
 .lnk.check{border-style:dashed}
 .loading{color:var(--sub);padding:12px 0}
@@ -248,6 +252,20 @@ function renderTabs(tabs, err){
   tabs.forEach(function(t, i){ if (t.name === saved) idx = i; });
   showTab(idx);
 }
+/* サイトのアイコン(読めないときは頭文字のまま) */
+function favImg(u){
+  var h = ""; try { h = new URL(u).hostname; } catch (e) {}
+  if (!h) return "";
+  return '<img class="fav" alt="" loading="lazy" referrerpolicy="no-referrer" src="https://www.google.com/s2/favicons?sz=64&domain=' + encodeURIComponent(h) + '">';
+}
+$("links").addEventListener("load", function(e){
+  var im = e.target; if (!im.classList || !im.classList.contains("fav")) return;
+  if (im.naturalWidth <= 16) { im.remove(); return; } // 既定の地球マーク=アイコン無し
+  im.parentNode.classList.add("has-fav");
+}, true);
+$("links").addEventListener("error", function(e){
+  var im = e.target; if (im.classList && im.classList.contains("fav")) im.remove();
+}, true);
 function showTab(i){
   var t = TABS[i]; if (!t) return;
   Array.prototype.forEach.call($("tabs").children, function(b){ b.setAttribute("aria-selected", b.getAttribute("data-i") == i); });
@@ -255,7 +273,7 @@ function showTab(i){
     return '<div class="group">' + (g.name ? '<h2>' + esc(g.name) + '</h2>' : '') + '<div class="grid">' + g.items.map(function(it){
       var first = Array.from(it.name.replace(/^★/, ""))[0] || "・";
       return '<a class="lnk' + (it.check ? ' check' : '') + '" href="' + esc(safeUrl(it.url)) + '" target="_blank" rel="noopener" title="' + esc(it.name) + '">' +
-        '<span class="badge" style="background:' + col(it.name) + '">' + esc(first) + '</span><span class="t">' + esc(it.name) + '</span></a>';
+        '<span class="badge" style="background:' + col(it.name) + '">' + esc(first) + favImg(it.url) + '</span><span class="t">' + esc(it.name) + '</span></a>';
     }).join("") + '</div></div>';
   }).join("");
   store("ichiTab", t.name);
