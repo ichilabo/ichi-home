@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>壱のホーム</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* ポータル型:上=ウィジェット4枚、下=タブ+リンクボタン。スマホはウィジェットが横スクロール */
+:root{
+  --bg:#eef1f4; --panel:#ffffff; --ink:#1c2733; --sub:#5d6b7a; --line:#d7dde4;
+  --accent:#1f6f8b; --accent-soft:#e3eff4; --up:#d2352f; --down:#1f8a4c; --warn:#c77700;
+  --f-ui:"BIZ UDPGothic","Hiragino Sans","Noto Sans JP",sans-serif;
+  --f-num:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#12171d; --panel:#1b222b; --ink:#e4e9ee; --sub:#93a1b0; --line:#2c3642;
+  --accent:#5fb3d1; --accent-soft:#1d3440; --up:#f0625b; --down:#4cc27d; --warn:#f0a63a; color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg)}
+body{color:var(--ink);font-family:var(--f-ui);font-size:14px;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding-inline:16px;padding-block:14px 32px;display:flex;flex-direction:column;gap:12px}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit}
+
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.brand h1{margin:0;font-size:20px;letter-spacing:.04em}
+.brand .date{color:var(--sub);font-size:13px}
+.brand .clock{font-size:20px;color:var(--sub)}
+.reload{display:flex;align-items:center;gap:8px;color:var(--sub);font-size:12px}
+.reload button{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:4px 10px;cursor:pointer}
+.reload button:hover{border-color:var(--accent);color:var(--accent)}
+
+aside{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:stretch}
+.w{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0;display:flex;flex-direction:column}
+.w h3{margin:0 0 8px;font-size:12px;color:var(--sub);letter-spacing:.08em;display:flex;justify-content:space-between;gap:8px}
+.w h3 a{color:var(--accent);text-decoration:none;font-weight:400}
+.muted{color:var(--sub);font-size:12px}
+.err{color:var(--up);font-size:12px}
+
+.mk{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 8px;font-size:13px;align-items:center}
+.mk .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mk .px{text-align:right}
+.mk .ch{text-align:right;font-size:12px;min-width:58px}
+.up{color:var(--up)}.down{color:var(--down)}
+.mk svg{display:block;width:100%;height:16px;grid-column:1/-1;margin-top:-4px}
+
+.wx-now{display:flex;align-items:center;gap:12px}
+.wx-now .ic{font-size:34px;line-height:1}
+.wx-now .tmp{font-size:28px}
+.wx-days{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px;text-align:center;font-size:12px}
+.wx-days div{background:var(--accent-soft);border-radius:6px;padding:6px 2px}
+.hi{color:var(--up)}.lo{color:var(--accent)}
+
+ul.plain{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.dayhd{font-size:11px;color:var(--sub);letter-spacing:.08em;margin-top:4px}
+.ev{display:flex;gap:8px;font-size:13px;align-items:baseline;min-width:0}
+.ev .tm{color:var(--sub);flex:0 0 40px}
+.ev .dot{flex:0 0 6px;height:6px;border-radius:50%;align-self:center}
+.ev .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.todo{display:flex;gap:8px;align-items:center;font-size:13px}
+.todo .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.done-btn{flex:0 0 18px;height:18px;border:1.5px solid var(--line);border-radius:50%;background:transparent;cursor:pointer;padding:0}
+.done-btn:hover{border-color:var(--down);background:var(--accent-soft)}
+.done-btn:disabled{opacity:.4;cursor:wait}
+.pill{flex:0 0 auto;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+.pill.soon{background:var(--warn);color:#fff}.pill.over{background:var(--up);color:#fff}
+form.add{display:flex;gap:6px;margin-top:auto;padding-top:10px;flex-wrap:wrap}
+form.add input{min-width:0;border:1px solid var(--line);border-radius:6px;padding:5px 8px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px}
+form.add input[type=text]{flex:1 1 120px}
+form.add input[type=date]{flex:0 1 130px}
+form.add button{border:0;border-radius:6px;background:var(--accent);color:#fff;padding:5px 12px;cursor:pointer;font-weight:700}
+form.add button:disabled{opacity:.5}
+
+.main{display:flex;flex-direction:column;gap:14px;min-width:0}
+nav.tabs{display:flex;gap:2px;overflow-x:auto;border-bottom:2px solid var(--accent);scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;border:0;background:transparent;color:var(--sub);font-weight:700;padding:10px 16px;border-radius:8px 8px 0 0;cursor:pointer}
+.tab:hover{color:var(--ink);background:var(--accent-soft)}
+.tab[aria-selected="true"]{background:var(--accent);color:#fff}
+.tab.archive{margin-left:auto;font-weight:400}
+.tab.archive[aria-selected="true"]{background:var(--sub)}
+.tab:focus-visible,.lnk:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.links{display:flex;flex-direction:column;gap:14px;min-width:0}
+.group h2{margin:0 0 8px;font-size:12px;color:var(--sub);letter-spacing:.08em;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.lnk{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--ink);text-decoration:none;min-width:0;transition:border-color .15s,transform .15s}
+.lnk:hover{border-color:var(--accent);transform:translateY(-1px)}
+.lnk .badge{flex:0 0 28px;height:28px;border-radius:6px;display:grid;place-items:center;font-weight:700;font-size:13px;color:#fff}
+.lnk .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.lnk.check{border-style:dashed}
+.loading{color:var(--sub);padding:12px 0}
+
+@media (max-width:980px){
+  aside{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}
+  aside .w{flex:0 0 270px;scroll-snap-align:start}
+}
+@media (prefers-reduced-motion:reduce){.lnk{transition:none}.lnk:hover{transform:none}}
+
+/* ── 新しい作りで追加 ── */
+.stale{opacity:.6}
+.icon-btn{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:4px 8px;cursor:pointer;line-height:1}
+.icon-btn:hover{border-color:var(--accent);color:var(--accent)}
+.fab{position:fixed;right:18px;bottom:18px;width:56px;height:56px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-size:30px;line-height:1;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:10}
+.fab:hover{filter:brightness(1.1)}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:18px;width:min(420px,calc(100vw - 32px))}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+dialog h2{margin:0 0 12px;font-size:16px}
+dialog label{display:block;font-size:12px;color:var(--sub);margin:10px 0 4px}
+dialog input,dialog select{width:100%;border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:var(--bg);color:var(--ink);font:inherit}
+dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+dialog .row button{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:7px 14px;cursor:pointer}
+dialog .row button.primary{border:0;background:var(--accent);color:#fff;font-weight:700}
+dialog .row button:disabled{opacity:.5;cursor:wait}
+dialog .msg{min-height:1.2em;margin-top:8px}
+dialog .hint{font-size:12px;color:var(--sub);margin-top:6px}
+.empty{background:var(--panel);border:1px dashed var(--line);border-radius:10px;padding:20px;color:var(--sub);text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><h1>壱のホーム</h1><span class="date" id="date"></span><span class="clock num" id="clock">--:--</span></div>
+    <div class="reload"><span id="updated"></span><button type="button" id="reloadBtn">更新</button><button type="button" class="icon-btn" id="setBtn" title="設定" aria-label="設定">⚙</button></div>
+  </header>
+
+  <aside>
+    <div class="w" id="wMarket"><h3><span>マーケット</span><span id="mkTime" class="num"></span></h3><div class="muted">読み込み中…</div></div>
+    <div class="w" id="wWeather"><h3><span>天気</span></h3><div class="muted">読み込み中…</div></div>
+    <div class="w" id="wEvents"><h3><span>予定</span><a href="https://calendar.google.com/" target="_blank" rel="noopener">開く</a></h3><div class="muted">読み込み中…</div></div>
+    <div class="w" id="wTodo">
+      <h3><span>TODO・締め切り</span><a href="https://www.notion.so/10ffdca793a640b8a49154e1278e34e7" target="_blank" rel="noopener">Notion</a></h3>
+      <div id="todoBody" class="muted">読み込み中…</div>
+      <form class="add" id="todoForm" autocomplete="off">
+        <input type="text" id="todoTitle" placeholder="TODOを追加" aria-label="TODOの内容">
+        <input type="date" id="todoDue" aria-label="期限">
+        <button type="submit" id="todoAddBtn">追加</button>
+      </form>
+    </div>
+  </aside>
+
+  <div class="main">
+    <nav class="tabs" id="tabs" role="tablist"></nav>
+    <section class="links" id="links"><div class="loading">リンクを読み込み中…</div></section>
+  </div>
+</div>
+
+<button type="button" class="fab" id="addBtn" title="リンクを追加" aria-label="リンクを追加">+</button>
+
+<dialog id="addDlg">
+  <form id="addForm" autocomplete="off">
+    <h2>リンクを追加</h2>
+    <label for="addUrl">URL</label>
+    <input type="url" id="addUrl" placeholder="https://" required>
+    <label for="addName">名前(空なら自動で付けます)</label>
+    <input type="text" id="addName">
+    <label for="addTab">タブ</label>
+    <select id="addTab"></select>
+    <div class="msg err" id="addMsg"></div>
+    <div class="row"><button type="button" id="addCancel">やめる</button><button type="submit" class="primary" id="addOk">追加</button></div>
+  </form>
+</dialog>
+
+<dialog id="setDlg">
+  <form id="setForm" autocomplete="off">
+    <h2>データ係の設定</h2>
+    <label for="setApi">データ係(GAS)のアドレス</label>
+    <input type="url" id="setApi" placeholder="https://script.google.com/macros/s/…/exec" required>
+    <label for="setKey">合言葉</label>
+    <input type="password" id="setKey" required>
+    <div class="hint">この端末にだけ保存されます。ページ自体には書き込まれません。</div>
+    <div class="msg err" id="setMsg"></div>
+    <div class="row"><button type="button" id="copyLink">他の端末用リンクをコピー</button><button type="button" id="setCancel">閉じる</button><button type="submit" class="primary" id="setOk">保存</button></div>
+  </form>
+</dialog>
+
+<script>
+var COLORS = ["#1f6f8b","#7a4fa3","#c2572b","#2e8b57","#b0306a","#4a6fd1","#8a6d1f","#3a7f8f"];
+var WX = {0:["☀️","快晴"],1:["🌤","晴れ"],2:["⛅","晴れ時々曇り"],3:["☁️","曇り"],45:["🌫","霧"],48:["🌫","霧"],51:["🌦","霧雨"],53:["🌦","霧雨"],55:["🌦","霧雨"],61:["🌧","小雨"],63:["🌧","雨"],65:["🌧","大雨"],71:["🌨","小雪"],73:["🌨","雪"],75:["❄️","大雪"],80:["🌦","にわか雨"],81:["🌧","にわか雨"],82:["⛈","激しいにわか雨"],95:["⛈","雷雨"],96:["⛈","雷雨"],99:["⛈","雷雨"]};
+var WD = "日月火水木金土";
+var TAB_ORDER = ["よく使う","株・投資","お金","副業・ブログ","学習・PC","生活"];
+var TABS = [];
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function col(s){ var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return COLORS[h % COLORS.length]; }
+function wx(c){ return WX[c] || ["🌡","--"]; }
+function fmt(n, d){ return Number(n).toLocaleString("ja-JP", {minimumFractionDigits: d, maximumFractionDigits: d}); }
+function store(k, v){ try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
+function saveJson(k, v){ store("ichi." + k, JSON.stringify(v)); }
+function loadJson(k){ try { return JSON.parse(store("ichi." + k) || "null"); } catch (e) { return null; } }
+function widgetBody(id, html){ var w = $(id); var h3 = w.querySelector("h3"); while (h3.nextSibling) w.removeChild(h3.nextSibling); w.insertAdjacentHTML("beforeend", html); }
+function safeUrl(u){ return /^https?:\/\//i.test(u) ? u : "#"; }
+
+/* ── 設定(データ係のアドレスと合言葉は、この端末のlocalStorageにだけ置く) ── */
+function cfg(){ return { api: store("ichi.api") || "", key: store("ichi.key") || "" }; }
+(function readSetupHash(){
+  var m = location.hash.match(/[#&]setup=([^&]+)/);
+  if (!m) return;
+  try {
+    var s = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));
+    if (s.api && s.key){ store("ichi.api", s.api); store("ichi.key", s.key); }
+  } catch (e) {}
+  history.replaceState(null, "", location.pathname + location.search);
+})();
+
+/* ── データ係への問い合わせ ── */
+function api(action, params){
+  var c = cfg();
+  if (!c.api || !c.key) return Promise.reject({ setup: true, message: "設定が必要です" });
+  var body = Object.assign({ k: c.key, a: action }, params || {});
+  return fetch(c.api, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body), redirect: "follow" })
+    .then(function(r){ return r.json(); })
+    .then(function(j){
+      if (j.ok) return j;
+      if (j.auth === false) throw { setup: true, message: j.error };
+      throw { message: j.error || "取得できませんでした" };
+    });
+}
+
+/* 時計 */
+function tick(){
+  var d = new Date();
+  $("clock").textContent = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+  $("date").textContent = (d.getMonth() + 1) + "月" + d.getDate() + "日(" + WD[d.getDay()] + ")";
+}
+tick(); setInterval(tick, 15000);
+
+/* リンク */
+function renderTabs(tabs, err){
+  if (err){ if (!TABS.length) $("links").innerHTML = '<div class="err">' + esc(err) + '</div>'; return; }
+  tabs = tabs || [];
+  TABS = tabs;
+  if (!tabs.length){
+    $("tabs").innerHTML = "";
+    $("links").innerHTML = '<div class="empty">まだリンクがありません。右下の「+」から追加するか、Notionのリンク表で「新ホーム」にチェックを入れてください。</div>';
+    return;
+  }
+  $("tabs").innerHTML = tabs.map(function(t, i){
+    return '<button class="tab' + (t.archive ? ' archive' : '') + '" role="tab" data-i="' + i + '">' + esc(t.name) + '</button>';
+  }).join("");
+  var saved = store("ichiTab"), idx = 0;
+  tabs.forEach(function(t, i){ if (t.name === saved) idx = i; });
+  showTab(idx);
+}
+function showTab(i){
+  var t = TABS[i]; if (!t) return;
+  Array.prototype.forEach.call($("tabs").children, function(b){ b.setAttribute("aria-selected", b.getAttribute("data-i") == i); });
+  $("links").innerHTML = t.groups.map(function(g){
+    return '<div class="group">' + (g.name ? '<h2>' + esc(g.name) + '</h2>' : '') + '<div class="grid">' + g.items.map(function(it){
+      var first = Array.from(it.name.replace(/^★/, ""))[0] || "・";
+      return '<a class="lnk' + (it.check ? ' check' : '') + '" href="' + esc(safeUrl(it.url)) + '" target="_blank" rel="noopener" title="' + esc(it.name) + '">' +
+        '<span class="badge" style="background:' + col(it.name) + '">' + esc(first) + '</span><span class="t">' + esc(it.name) + '</span></a>';
+    }).join("") + '</div></div>';
+  }).join("");
+  store("ichiTab", t.name);
+}
+$("tabs").addEventListener("click", function(e){ var b = e.target.closest(".tab"); if (b) showTab(+b.getAttribute("data-i")); });
+
+/* マーケット */
+function spark(vals, up){
+  if (!vals || vals.length < 2) return "";
+  var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals), r = (max - min) || 1, W = 100, H = 16;
+  var pts = vals.map(function(v, i){ return (i / (vals.length - 1) * W).toFixed(1) + "," + (H - 1 - (v - min) / r * (H - 2)).toFixed(1); });
+  var c = up ? "var(--up)" : "var(--down)";
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><polyline points="' + pts.join(" ") + '" fill="none" stroke="' + c + '" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg>';
+}
+function renderMarket(list, err){
+  if (err || !list){ widgetBody("wMarket", '<div class="err">' + esc(err || "取得できませんでした") + '</div>'); return; }
+  var time = "";
+  var html = '<div class="mk">' + list.map(function(q){
+    if (q.error) return '<span class="nm">' + esc(q.name) + '</span><span class="px muted">--</span><span class="ch muted">取得失敗</span>';
+    time = time || q.time;
+    var up = q.change >= 0, cls = up ? "up" : "down", sign = up ? "+" : "";
+    return '<span class="nm">' + esc(q.name) + '</span><span class="px num">' + fmt(q.price, q.digits) + '</span>' +
+      '<span class="ch num ' + cls + '">' + sign + q.pct.toFixed(2) + '%</span>' + spark(q.spark, up);
+  }).join("") + '</div>';
+  widgetBody("wMarket", html);
+  $("wMarket").querySelector("h3").lastElementChild.textContent = time;
+}
+
+/* 天気 */
+function renderWeather(w, err){
+  if (err || !w){ widgetBody("wWeather", '<div class="err">' + esc(err || "取得できませんでした") + '</div>'); return; }
+  $("wWeather").querySelector("h3 span").textContent = "天気 " + w.place;
+  var today = w.days[0] || {};
+  var html = '<div class="wx-now"><span class="ic">' + wx(w.code)[0] + '</span><div><div class="tmp num">' + Math.round(w.temp) + '℃</div>' +
+    '<div class="muted">' + wx(w.code)[1] + '・降水 ' + (today.rain == null ? "--" : today.rain) + '%</div></div></div><div class="wx-days">' +
+    w.days.map(function(d, i){
+      var dt = new Date(d.date + "T00:00:00");
+      var lb = i === 0 ? "今日" : i === 1 ? "明日" : (dt.getMonth() + 1) + "/" + dt.getDate() + "(" + WD[dt.getDay()] + ")";
+      return '<div>' + lb + '<br>' + wx(d.code)[0] + '<br><span class="hi num">' + Math.round(d.max) + '</span>/<span class="lo num">' + Math.round(d.min) + '</span><br><span class="muted">☔' + d.rain + '%</span></div>';
+    }).join("") + '</div>';
+  widgetBody("wWeather", html);
+}
+
+/* 予定 */
+function renderEvents(list, err){
+  if (err || !list){ widgetBody("wEvents", '<div class="err">' + esc(err || "取得できませんでした") + '</div>'); return; }
+  var html = "";
+  [0, 1].forEach(function(day){
+    var ev = list.filter(function(e){ return e.day === day; });
+    html += '<div class="dayhd">' + (day === 0 ? "今日" : "明日") + '</div>';
+    html += ev.length ? '<ul class="plain">' + ev.slice(0, 6).map(function(e){
+      return '<li class="ev"><span class="dot" style="background:' + esc(e.color || "var(--accent)") + '"></span><span class="tm num">' + esc(e.time) + '</span><span class="t" title="' + esc(e.title) + '">' + esc(e.title) + '</span></li>';
+    }).join("") + (ev.length > 6 ? '<li class="muted">ほか' + (ev.length - 6) + '件</li>' : "") + '</ul>' : '<div class="muted">予定なし</div>';
+  });
+  widgetBody("wEvents", html);
+}
+
+/* TODO */
+function renderTodos(list, err){
+  var body = $("todoBody");
+  body.className = "";
+  if (err || !list){ body.innerHTML = '<div class="err">' + esc(err || "取得できませんでした") + '</div>'; return; }
+  if (!list.length){ body.innerHTML = '<div class="muted">未完了のTODOはありません</div>'; return; }
+  body.innerHTML = '<ul class="plain">' + list.slice(0, 8).map(function(t){
+    var pill = "";
+    if (t.days !== null){
+      var cls = t.days < 0 ? "over" : t.days <= 7 ? "soon" : "";
+      var lb = t.days < 0 ? (-t.days) + "日超過" : t.days === 0 ? "今日" : "あと" + t.days + "日";
+      pill = '<span class="pill num ' + cls + '">' + lb + '</span>';
+    }
+    return '<li class="todo"><button type="button" class="done-btn" data-id="' + esc(t.id) + '" title="完了にする" aria-label="' + esc(t.title) + 'を完了にする"></button>' +
+      '<span class="t" title="' + esc(t.title) + '">' + esc(t.title) + '</span>' + pill + '</li>';
+  }).join("") + (list.length > 8 ? '<li class="muted">ほか' + (list.length - 8) + '件</li>' : "") + '</ul>';
+}
+function inlineErr(er){
+  var msg = document.createElement("div");
+  msg.className = "err"; msg.textContent = (er && er.message) || String(er);
+  $("todoBody").appendChild(msg);
+}
+$("todoBody").addEventListener("click", function(e){
+  var b = e.target.closest(".done-btn"); if (!b) return;
+  b.disabled = true;
+  api("completeTodo", { id: b.getAttribute("data-id") })
+    .then(function(j){ saveJson("todos", j.data); renderTodos(j.data); })
+    .catch(function(er){ b.disabled = false; inlineErr(er); });
+});
+$("todoForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  var title = $("todoTitle").value.trim(); if (!title) return;
+  var btn = $("todoAddBtn"); btn.disabled = true;
+  api("addTodo", { title: title, due: $("todoDue").value })
+    .then(function(j){ btn.disabled = false; $("todoTitle").value = ""; $("todoDue").value = ""; saveJson("todos", j.data); renderTodos(j.data); })
+    .catch(function(er){ btn.disabled = false; inlineErr(er); });
+});
+
+/* ── 読み込み:前回の控えをすぐ出し、届いたものから順に差し替える ── */
+var PARTS = [
+  { a: "links",   render: renderTabs },
+  { a: "market",  render: renderMarket,  box: "wMarket" },
+  { a: "weather", render: renderWeather, box: "wWeather" },
+  { a: "events",  render: renderEvents,  box: "wEvents" },
+  { a: "todos",   render: renderTodos,   box: "wTodo" }
+];
+function showCached(){
+  PARTS.forEach(function(p){
+    var d = loadJson(p.a);
+    if (d){ p.render(d); if (p.box) $(p.box).classList.add("stale"); }
+  });
+}
+function load(){
+  if (!cfg().api){ openSetup(); return; }
+  $("reloadBtn").disabled = true;
+  $("updated").textContent = "更新中…";
+  var left = PARTS.length, needSetup = false, last = "";
+  PARTS.forEach(function(p){
+    api(p.a).then(function(j){
+      saveJson(p.a, j.data); p.render(j.data); last = j.at;
+      if (p.box) $(p.box).classList.remove("stale");
+    }).catch(function(er){
+      if (er && er.setup) needSetup = true;
+      // 前回の控えがあればそれを薄く表示したまま残す
+      if (!loadJson(p.a)) p.render(null, (er && er.message) || "取得できませんでした");
+    }).then(function(){
+      if (--left === 0){
+        $("reloadBtn").disabled = false;
+        $("updated").textContent = last ? last + " 更新" : "";
+        if (needSetup) openSetup("合言葉が違うか、設定が必要です");
+      }
+    });
+  });
+}
+$("reloadBtn").addEventListener("click", load);
+
+/* ── リンク追加(+ボタン) ── */
+function openAdd(){
+  var names = TAB_ORDER.slice();
+  TABS.forEach(function(t){ if (!t.archive && names.indexOf(t.name) < 0) names.push(t.name); });
+  var cur = store("ichiTab");
+  $("addTab").innerHTML = names.map(function(n){ return '<option' + (n === cur ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join("");
+  $("addUrl").value = ""; $("addName").value = ""; $("addMsg").textContent = "";
+  $("addDlg").showModal();
+  $("addUrl").focus();
+}
+$("addBtn").addEventListener("click", openAdd);
+$("addCancel").addEventListener("click", function(){ $("addDlg").close(); });
+$("addForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  var ok = $("addOk"); ok.disabled = true; $("addMsg").textContent = "";
+  var tab = $("addTab").value;
+  api("addLink", { url: $("addUrl").value.trim(), name: $("addName").value.trim(), tab: tab })
+    .then(function(j){
+      ok.disabled = false; $("addDlg").close();
+      store("ichiTab", tab); saveJson("links", j.data); renderTabs(j.data);
+    })
+    .catch(function(er){ ok.disabled = false; $("addMsg").textContent = (er && er.message) || "追加できませんでした"; });
+});
+
+/* ── 設定 ── */
+function openSetup(msg){
+  var c = cfg();
+  $("setApi").value = c.api; $("setKey").value = c.key; $("setMsg").textContent = msg || "";
+  if (!$("setDlg").open) $("setDlg").showModal();
+}
+$("setBtn").addEventListener("click", function(){ openSetup(); });
+$("setCancel").addEventListener("click", function(){ $("setDlg").close(); });
+$("setForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  var apiUrl = $("setApi").value.trim(), key = $("setKey").value.trim();
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(apiUrl)){ $("setMsg").textContent = "アドレスは https://script.google.com/macros/s/…/exec の形で入れてください"; return; }
+  store("ichi.api", apiUrl); store("ichi.key", key);
+  var ok = $("setOk"); ok.disabled = true; $("setMsg").textContent = "確認中…";
+  api("ping").then(function(){ ok.disabled = false; $("setDlg").close(); load(); })
+    .catch(function(er){ ok.disabled = false; $("setMsg").textContent = (er && er.message) || "つながりませんでした"; });
+});
+$("copyLink").addEventListener("click", function(){
+  var c = cfg();
+  if (!c.api || !c.key){ $("setMsg").textContent = "先に保存してください"; return; }
+  var code = btoa(unescape(encodeURIComponent(JSON.stringify({ api: c.api, key: c.key }))));
+  var link = location.origin + location.pathname + "#setup=" + encodeURIComponent(code);
+  (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject())
+    .then(function(){ $("setMsg").textContent = "コピーしました。他の端末で一度だけ開いてください(合言葉入りなので人に送らないでください)"; })
+    .catch(function(){ prompt("このリンクを他の端末で開いてください", link); });
+});
+
+showCached();
+load();
+</script>
+</body>
+</html>
