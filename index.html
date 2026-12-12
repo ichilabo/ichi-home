@@ -124,18 +124,52 @@ dialog .row button:disabled{opacity:.5;cursor:wait}
 dialog .msg{min-height:1.2em;margin-top:8px}
 dialog .hint{font-size:12px;color:var(--sub);margin-top:6px}
 .empty{background:var(--panel);border:1px dashed var(--line);border-radius:10px;padding:20px;color:var(--sub);text-align:center}
+
+/* 区切り線 */
+.group + .group{border-top:1px solid var(--line);padding-top:12px}
+.group .none{font-size:12px;color:var(--sub)}
+
+/* 天気の地点タブ */
+.wx-tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px}
+.wx-tabs button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:2px 9px;font-size:12px;cursor:pointer;color:var(--sub)}
+.wx-tabs button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* 編集モード */
+.editing .fab{display:none}
+.editbar{display:none;position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(0,0,0,.12);padding:10px 16px;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.editing .editbar{display:flex}
+.editing .wrap{padding-bottom:90px}
+.editbar .hint{font-size:12px;color:var(--sub);flex:1 1 220px}
+.editbar .btns{display:flex;gap:8px}
+.editbar button,.ebtn{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:7px 14px;cursor:pointer}
+.editbar button.primary{border:0;background:var(--accent);color:#fff;font-weight:700}
+.editbar button:disabled{opacity:.5;cursor:wait}
+.editbar .err{flex-basis:100%}
+.editing .tab[aria-selected="true"]::after{content:" ✎";font-weight:400}
+.tab.add-tab{color:var(--accent)}
+.ghead{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.ghead input{flex:1 1 auto;min-width:0;border:1px solid var(--line);border-radius:6px;padding:5px 8px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px}
+.handle{cursor:grab;color:var(--sub);user-select:none;padding:2px 4px;touch-action:none}
+.ebtn{padding:5px 10px;font-size:12px}
+.ebtn.danger,.danger{color:var(--up)}
+.editing .grid{min-height:46px;border:1px dashed var(--line);border-radius:8px;padding:6px}
+.lnk.ed{cursor:grab;user-select:none}
+.lnk.ed .t{flex:1}
+.sortable-ghost{opacity:.35}
+.addsec{align-self:flex-start}
+dialog .row.split{justify-content:space-between}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <div class="brand"><h1>壱のホーム</h1><span class="date" id="date"></span><span class="clock num" id="clock">--:--</span></div>
-    <div class="reload"><span id="updated"></span><button type="button" id="reloadBtn">更新</button><button type="button" class="icon-btn" id="setBtn" title="設定" aria-label="設定">⚙</button></div>
+    <div class="reload"><span id="updated"></span><button type="button" id="reloadBtn">更新</button><button type="button" id="editBtn">編集</button><button type="button" class="icon-btn" id="setBtn" title="設定" aria-label="設定">⚙</button></div>
   </header>
 
   <aside>
     <div class="w" id="wMarket"><h3><span>マーケット</span><span id="mkTime" class="num"></span></h3><div class="muted">読み込み中…</div></div>
-    <div class="w" id="wWeather"><h3><span>天気</span></h3><div class="muted">読み込み中…</div></div>
+    <div class="w" id="wWeather"><h3><span>天気</span><span id="wxTime" class="num"></span></h3><div class="muted">読み込み中…</div></div>
     <div class="w" id="wEvents"><h3><span>予定</span><a href="https://calendar.google.com/" target="_blank" rel="noopener">開く</a></h3><div class="muted">読み込み中…</div></div>
     <div class="w" id="wTodo">
       <h3><span>TODO・締め切り</span><a href="https://www.notion.so/10ffdca793a640b8a49154e1278e34e7" target="_blank" rel="noopener">Notion</a></h3>
@@ -165,8 +199,38 @@ dialog .hint{font-size:12px;color:var(--sub);margin-top:6px}
     <input type="text" id="addName">
     <label for="addTab">タブ</label>
     <select id="addTab"></select>
+    <label for="addGroup">区切り</label>
+    <select id="addGroup"></select>
     <div class="msg err" id="addMsg"></div>
     <div class="row"><button type="button" id="addCancel">やめる</button><button type="submit" class="primary" id="addOk">追加</button></div>
+  </form>
+</dialog>
+
+<div class="editbar" id="editBar">
+  <span class="hint">リンクと区切りはドラッグで並び替え。リンクを押すと移動・外す、選んでいるタブをもう一度押すと名前の変更ができます。</span>
+  <span class="btns"><button type="button" id="editCancel">やめる</button><button type="button" class="primary" id="editSave">保存</button></span>
+  <span class="err" id="editMsg"></span>
+</div>
+
+<dialog id="linkDlg">
+  <form id="linkForm" autocomplete="off">
+    <h2 id="linkTitle">リンク</h2>
+    <label for="linkTab">移動先のタブ</label>
+    <select id="linkTab"></select>
+    <label for="linkGroup">区切り</label>
+    <select id="linkGroup"></select>
+    <div class="hint">「ホームから外す」は、Notionのリンク表で「新ホーム」のチェックを外すだけです(行は消えません)。</div>
+    <div class="row split"><button type="button" class="danger" id="linkHide">ホームから外す</button><span><button type="button" id="linkCancel">閉じる</button> <button type="submit" class="primary">移動</button></span></div>
+  </form>
+</dialog>
+
+<dialog id="tabDlg">
+  <form id="tabForm" autocomplete="off">
+    <h2 id="tabTitle">タブ</h2>
+    <label for="tabName">タブの名前</label>
+    <input type="text" id="tabName" maxlength="30" required>
+    <div class="msg err" id="tabMsg"></div>
+    <div class="row split"><button type="button" class="danger" id="tabDel">このタブを消す</button><span><button type="button" id="tabCancel">閉じる</button> <button type="submit" class="primary">OK</button></span></div>
   </form>
 </dialog>
 
@@ -189,6 +253,13 @@ var WX = {0:["☀️","快晴"],1:["🌤","晴れ"],2:["⛅","晴れ時々曇り
 var WD = "日月火水木金土";
 var TAB_ORDER = ["よく使う","株・投資","お金","副業・ブログ","学習・PC","生活"];
 var TABS = [];
+var PLACES = [
+  { k: "here", n: "現在地" },
+  { k: "hiji", n: "日出町", lat: 33.3698, lon: 131.5320 },
+  { k: "kuni", n: "国東市", lat: 33.5650, lon: 131.7329 },
+  { k: "oita", n: "大分市", lat: 33.2382, lon: 131.6126 }
+];
+var EDIT = null; // 編集モード中の作業用コピー
 
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -240,6 +311,7 @@ function renderTabs(tabs, err){
   if (err){ if (!TABS.length) $("links").innerHTML = '<div class="err">' + esc(err) + '</div>'; return; }
   tabs = tabs || [];
   TABS = tabs;
+  if (EDIT) return; // 編集中は画面を差し替えない
   if (!tabs.length){
     $("tabs").innerHTML = "";
     $("links").innerHTML = '<div class="empty">まだリンクがありません。右下の「+」から追加するか、Notionのリンク表で「新ホーム」にチェックを入れてください。</div>';
@@ -269,16 +341,27 @@ $("links").addEventListener("error", function(e){
 function showTab(i){
   var t = TABS[i]; if (!t) return;
   Array.prototype.forEach.call($("tabs").children, function(b){ b.setAttribute("aria-selected", b.getAttribute("data-i") == i); });
-  $("links").innerHTML = t.groups.map(function(g){
-    return '<div class="group">' + (g.name ? '<h2>' + esc(g.name) + '</h2>' : '') + '<div class="grid">' + g.items.map(function(it){
-      var first = Array.from(it.name.replace(/^★/, ""))[0] || "・";
-      return '<a class="lnk' + (it.check ? ' check' : '') + '" href="' + esc(safeUrl(it.url)) + '" target="_blank" rel="noopener" title="' + esc(it.name) + '">' +
-        '<span class="badge" style="background:' + col(it.name) + '">' + esc(first) + favImg(it.url) + '</span><span class="t">' + esc(it.name) + '</span></a>';
-    }).join("") + '</div></div>';
-  }).join("");
+  var hasAny = t.groups.some(function(g){ return g.items.length; });
+  $("links").innerHTML = hasAny ? t.groups.map(function(g, gi){
+    if (!g.items.length && !g.name && gi === 0) return "";
+    return '<div class="group">' + (g.name ? '<h2>' + esc(g.name) + '</h2>' : '') +
+      (g.items.length ? '<div class="grid">' + g.items.map(linkHtml).join("") + '</div>' : '<div class="none">(まだリンクがありません)</div>') + '</div>';
+  }).join("") : '<div class="empty">このタブにはまだリンクがありません。右下の「+」から追加できます。</div>';
   store("ichiTab", t.name);
 }
-$("tabs").addEventListener("click", function(e){ var b = e.target.closest(".tab"); if (b) showTab(+b.getAttribute("data-i")); });
+function badgeHtml(it){
+  var first = Array.from(it.name.replace(/^★/, ""))[0] || "・";
+  return '<span class="badge" style="background:' + col(it.name) + '">' + esc(first) + favImg(it.url) + '</span>';
+}
+function linkHtml(it){
+  return '<a class="lnk' + (it.check ? ' check' : '') + '" href="' + esc(safeUrl(it.url)) + '" target="_blank" rel="noopener" title="' + esc(it.name) + '">' +
+    badgeHtml(it) + '<span class="t">' + esc(it.name) + '</span></a>';
+}
+$("tabs").addEventListener("click", function(e){
+  var b = e.target.closest(".tab"); if (!b) return;
+  if (EDIT){ editTabClick(b); return; }
+  showTab(+b.getAttribute("data-i"));
+});
 
 /* マーケット */
 function spark(vals, up){
@@ -303,11 +386,15 @@ function renderMarket(list, err){
 }
 
 /* 天気 */
+function wxChips(){
+  return '<div class="wx-tabs">' + PLACES.map(function(p){
+    return '<button type="button" data-k="' + p.k + '" aria-pressed="' + (p.k === wxCur) + '">' + esc(p.n) + '</button>';
+  }).join("") + '</div>';
+}
 function renderWeather(w, err){
-  if (err || !w){ widgetBody("wWeather", '<div class="err">' + esc(err || "取得できませんでした") + '</div>'); return; }
-  $("wWeather").querySelector("h3 span").textContent = "天気 " + w.place;
+  if (err || !w){ widgetBody("wWeather", wxChips() + '<div class="' + (err === "…" ? "muted" : "err") + '">' + esc(err === "…" ? "読み込み中…" : (err || "取得できませんでした")) + '</div>'); return; }
   var today = w.days[0] || {};
-  var html = '<div class="wx-now"><span class="ic">' + wx(w.code)[0] + '</span><div><div class="tmp num">' + Math.round(w.temp) + '℃</div>' +
+  var html = wxChips() + '<div class="wx-now"><span class="ic">' + wx(w.code)[0] + '</span><div><div class="tmp num">' + Math.round(w.temp) + '℃</div>' +
     '<div class="muted">' + wx(w.code)[1] + '・降水 ' + (today.rain == null ? "--" : today.rain) + '%</div></div></div><div class="wx-days">' +
     w.days.map(function(d, i){
       var dt = new Date(d.date + "T00:00:00");
@@ -316,6 +403,59 @@ function renderWeather(w, err){
     }).join("") + '</div>';
   widgetBody("wWeather", html);
 }
+
+/* 天気は Open-Meteo から直接読む(現在地は端末の位置情報) */
+var wxCur = store("ichiWx") || "here";
+if (!PLACES.some(function(p){ return p.k === wxCur; })) wxCur = "here";
+function wxUrl(lat, lon){
+  return "https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon +
+    "&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
+    "&timezone=Asia%2FTokyo&forecast_days=3";
+}
+function getPos(){
+  return new Promise(function(res, rej){
+    if (!navigator.geolocation) return rej(new Error("この端末では現在地が使えません"));
+    navigator.geolocation.getCurrentPosition(function(p){
+      res({ lat: p.coords.latitude.toFixed(3), lon: p.coords.longitude.toFixed(3) });
+    }, function(e){
+      rej(new Error(e.code === 1 ? "位置情報が許可されていません(ブラウザの設定で許可すると表示されます)" : "現在地を取得できませんでした"));
+    }, { maximumAge: 1800000, timeout: 10000, enableHighAccuracy: false });
+  });
+}
+function loadWeather(force){
+  var p = PLACES.filter(function(x){ return x.k === wxCur; })[0];
+  var cached = loadJson("wx." + p.k);
+  if (cached && cached.d){
+    renderWeather(cached.d);
+    $("wxTime").textContent = cached.at || "";
+    if (!force && Date.now() - cached.t < 30 * 60000){ $("wWeather").classList.remove("stale"); return Promise.resolve(); }
+    $("wWeather").classList.add("stale");
+  } else {
+    renderWeather(null, "…");
+    $("wxTime").textContent = "";
+  }
+  var where = p.lat ? Promise.resolve(p) : getPos();
+  return where.then(function(c){ return fetch(wxUrl(c.lat, c.lon)); })
+    .then(function(r){ if (!r.ok) throw new Error("天気を取得できませんでした(" + r.status + ")"); return r.json(); })
+    .then(function(j){
+      var d = j.daily;
+      var w = { place: p.n, temp: j.current.temperature_2m, code: j.current.weather_code,
+        days: d.time.map(function(t, i){ return { date: t, code: d.weather_code[i], max: d.temperature_2m_max[i], min: d.temperature_2m_min[i], rain: d.precipitation_probability_max[i] }; }) };
+      var now = new Date(), at = ("0" + now.getHours()).slice(-2) + ":" + ("0" + now.getMinutes()).slice(-2);
+      saveJson("wx." + p.k, { t: Date.now(), at: at, d: w });
+      if (wxCur !== p.k) return;
+      renderWeather(w); $("wxTime").textContent = at; $("wWeather").classList.remove("stale");
+    })
+    .catch(function(er){
+      if (wxCur !== p.k) return;
+      if (!cached) renderWeather(null, (er && er.message) || "取得できませんでした");
+    });
+}
+$("wWeather").addEventListener("click", function(e){
+  var b = e.target.closest(".wx-tabs button"); if (!b) return;
+  wxCur = b.getAttribute("data-k"); store("ichiWx", wxCur);
+  loadWeather();
+});
 
 /* 予定 */
 function renderEvents(list, err){
@@ -373,7 +513,6 @@ $("todoForm").addEventListener("submit", function(e){
 var PARTS = [
   { a: "links",   render: renderTabs },
   { a: "market",  render: renderMarket,  box: "wMarket" },
-  { a: "weather", render: renderWeather, box: "wWeather" },
   { a: "events",  render: renderEvents,  box: "wEvents" },
   { a: "todos",   render: renderTodos,   box: "wTodo" }
 ];
@@ -384,6 +523,7 @@ function showCached(){
   });
 }
 function load(force){
+  loadWeather(force === true);
   if (!cfg().api){ openSetup(); return; }
   $("reloadBtn").disabled = true;
   $("updated").textContent = "更新中…";
@@ -405,7 +545,7 @@ function load(force){
     });
   });
 }
-$("reloadBtn").addEventListener("click", function(){ load(true); });
+$("reloadBtn").addEventListener("click", function(){ if (!EDIT) load(true); });
 
 /* ── リンク追加(+ボタン) ── */
 function openAdd(){
@@ -413,22 +553,224 @@ function openAdd(){
   TABS.forEach(function(t){ if (!t.archive && names.indexOf(t.name) < 0) names.push(t.name); });
   var cur = store("ichiTab");
   $("addTab").innerHTML = names.map(function(n){ return '<option' + (n === cur ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join("");
+  fillAddGroups();
   $("addUrl").value = ""; $("addName").value = ""; $("addMsg").textContent = "";
   $("addDlg").showModal();
   $("addUrl").focus();
 }
+function groupLabel(g, i){ return g.name || (i === 0 ? "いちばん上" : "区切り " + (i + 1)); }
+function fillAddGroups(){
+  var t = TABS.filter(function(x){ return x.name === $("addTab").value && !x.archive; })[0];
+  var gs = t && t.groups.length ? t.groups : [{ name: "" }];
+  $("addGroup").innerHTML = gs.map(function(g, i){ return '<option value="' + i + '"' + (i === gs.length - 1 ? ' selected' : '') + '>' + esc(groupLabel(g, i)) + '</option>'; }).join("");
+}
+$("addTab").addEventListener("change", fillAddGroups);
 $("addBtn").addEventListener("click", openAdd);
 $("addCancel").addEventListener("click", function(){ $("addDlg").close(); });
 $("addForm").addEventListener("submit", function(e){
   e.preventDefault();
   var ok = $("addOk"); ok.disabled = true; $("addMsg").textContent = "";
   var tab = $("addTab").value;
-  api("addLink", { url: $("addUrl").value.trim(), name: $("addName").value.trim(), tab: tab })
+  api("addLink", { url: $("addUrl").value.trim(), name: $("addName").value.trim(), tab: tab, group: +$("addGroup").value })
     .then(function(j){
       ok.disabled = false; $("addDlg").close();
       store("ichiTab", tab); saveJson("links", j.data); renderTabs(j.data);
     })
     .catch(function(er){ ok.disabled = false; $("addMsg").textContent = (er && er.message) || "追加できませんでした"; });
+});
+
+/* ── 編集モード(ボタンを押したときだけ並び替え用の部品を読み込む) ── */
+function needSortable(){
+  if (window.Sortable) return Promise.resolve();
+  return new Promise(function(res, rej){
+    var sc = document.createElement("script");
+    sc.src = "sortable.min.js";
+    sc.onload = res;
+    sc.onerror = function(){ rej(new Error("並び替えの部品を読み込めませんでした")); };
+    document.head.appendChild(sc);
+  });
+}
+function startEdit(){
+  if (EDIT) return;
+  var live = TABS.filter(function(t){ return !t.archive; });
+  var ok = live.length && live.every(function(t){ return t.groups.every(function(g){ return g.items.every(function(it){ return it.id; }); }); });
+  if (!ok){ alert("編集モードを使うには、データ係(壱ホームAPI)を新しい版に更新する必要があります。"); return; }
+  $("editBtn").disabled = true;
+  needSortable().then(function(){
+    $("editBtn").disabled = false;
+    var cur = 0, saved = store("ichiTab");
+    EDIT = { hide: [], tabs: live.map(function(t, i){
+      if (t.name === saved) cur = i;
+      return { name: t.name, groups: t.groups.map(function(g){ return { name: g.name || "", items: g.items.slice() }; }) };
+    }) };
+    EDIT.cur = cur;
+    document.body.classList.add("editing");
+    $("editMsg").textContent = "";
+    renderEdit();
+  }).catch(function(er){ $("editBtn").disabled = false; alert(er.message); });
+}
+function endEdit(){
+  EDIT = null;
+  document.body.classList.remove("editing");
+  renderTabs(TABS);
+}
+var SORTS = [];
+function renderEdit(){
+  SORTS.forEach(function(s){ s.destroy(); }); SORTS = [];
+  var tabs = EDIT.tabs;
+  if (EDIT.cur >= tabs.length) EDIT.cur = tabs.length - 1;
+  $("tabs").innerHTML = tabs.map(function(t, i){
+    return '<button class="tab" role="tab" data-i="' + i + '" aria-selected="' + (i === EDIT.cur) + '">' + esc(t.name) + '</button>';
+  }).join("") + '<button class="tab add-tab" type="button" data-add="1">＋タブ</button>';
+  var t = tabs[EDIT.cur];
+  $("links").innerHTML = t.groups.map(function(g, gi){
+    return '<div class="group" data-gi="' + gi + '"><div class="ghead"><span class="handle ghandle" title="ドラッグで区切りごと移動">⋮⋮</span>' +
+      '<input type="text" data-gi="' + gi + '" maxlength="30" value="' + esc(g.name) + '" placeholder="' + (gi === 0 ? "見出し(なくてもOK)" : "区切りの名前(なくてもOK)") + '">' +
+      (t.groups.length > 1 ? '<button type="button" class="ebtn danger" data-delg="' + gi + '">区切りを消す</button>' : '') + '</div>' +
+      '<div class="grid" data-gi="' + gi + '">' + g.items.map(function(it){
+        return '<div class="lnk ed" data-id="' + esc(it.id) + '" title="押すと移動・外す">' + badgeHtml(it) + '<span class="t">' + esc(it.name) + '</span><span class="handle">⋮⋮</span></div>';
+      }).join("") + '</div></div>';
+  }).join("") + '<button type="button" class="ebtn addsec" id="addSec">＋ 区切り線を追加</button>';
+
+  var opt = { animation: 150, delay: 150, delayOnTouchOnly: true, ghostClass: "sortable-ghost" };
+  SORTS.push(Sortable.create($("tabs"), Object.assign({}, opt, { draggable: ".tab:not(.add-tab)", onEnd: syncTabs })));
+  SORTS.push(Sortable.create($("links"), Object.assign({}, opt, { draggable: ".group", handle: ".ghandle", onEnd: syncLinks })));
+  Array.prototype.forEach.call($("links").querySelectorAll(".grid"), function(el){
+    SORTS.push(Sortable.create(el, Object.assign({}, opt, { group: "links", draggable: ".lnk", onEnd: syncLinks })));
+  });
+}
+function itemMap(){
+  var m = {};
+  EDIT.tabs[EDIT.cur].groups.forEach(function(g){ g.items.forEach(function(it){ m[it.id] = it; }); });
+  return m;
+}
+function syncTabs(){
+  var order = Array.prototype.map.call($("tabs").querySelectorAll(".tab[data-i]"), function(b){ return +b.getAttribute("data-i"); });
+  var curTab = EDIT.tabs[EDIT.cur];
+  EDIT.tabs = order.map(function(i){ return EDIT.tabs[i]; });
+  EDIT.cur = EDIT.tabs.indexOf(curTab);
+  renderEdit();
+}
+function syncLinks(){
+  var t = EDIT.tabs[EDIT.cur], m = itemMap();
+  t.groups = Array.prototype.map.call($("links").querySelectorAll(".group"), function(el){
+    var old = t.groups[+el.getAttribute("data-gi")];
+    return { name: old.name, items: Array.prototype.map.call(el.querySelectorAll(".lnk.ed"), function(a){ return m[a.getAttribute("data-id")]; }).filter(Boolean) };
+  });
+  renderEdit();
+}
+function editTabClick(b){
+  if (b.getAttribute("data-add")){ openTabDlg(-1); return; }
+  var i = +b.getAttribute("data-i");
+  if (i === EDIT.cur) openTabDlg(i);
+  else { EDIT.cur = i; store("ichiTab", EDIT.tabs[i].name); renderEdit(); }
+}
+$("links").addEventListener("input", function(e){
+  if (!EDIT || !e.target.matches(".ghead input")) return;
+  EDIT.tabs[EDIT.cur].groups[+e.target.getAttribute("data-gi")].name = e.target.value.trim();
+});
+$("links").addEventListener("click", function(e){
+  if (!EDIT) return;
+  var t = EDIT.tabs[EDIT.cur];
+  if (e.target.id === "addSec"){ t.groups.push({ name: "", items: [] }); renderEdit(); return; }
+  var d = e.target.closest("[data-delg]");
+  if (d){
+    var gi = +d.getAttribute("data-delg"), g = t.groups[gi];
+    var to = t.groups[gi > 0 ? gi - 1 : 1];
+    to.items = gi > 0 ? to.items.concat(g.items) : g.items.concat(to.items);
+    t.groups.splice(gi, 1);
+    renderEdit(); return;
+  }
+  var a = e.target.closest(".lnk.ed");
+  if (a) openLinkDlg(a.getAttribute("data-id"));
+});
+
+/* リンクを押したとき:別のタブ・区切りへ移動、またはホームから外す */
+var linkCur = null;
+function openLinkDlg(id){
+  var t = EDIT.tabs[EDIT.cur], where = null;
+  t.groups.forEach(function(g, gi){ g.items.forEach(function(it, ii){ if (it.id === id) where = { gi: gi, ii: ii, it: it }; }); });
+  if (!where) return;
+  linkCur = where;
+  $("linkTitle").textContent = where.it.name;
+  $("linkTab").innerHTML = EDIT.tabs.map(function(x, i){ return '<option value="' + i + '"' + (i === EDIT.cur ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join("");
+  fillLinkGroups(where.gi);
+  $("linkDlg").showModal();
+}
+function fillLinkGroups(sel){
+  var t = EDIT.tabs[+$("linkTab").value];
+  $("linkGroup").innerHTML = t.groups.map(function(g, i){ return '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + esc(groupLabel(g, i)) + '</option>'; }).join("");
+}
+$("linkTab").addEventListener("change", function(){ fillLinkGroups(EDIT.tabs[+$("linkTab").value].groups.length - 1); });
+$("linkCancel").addEventListener("click", function(){ $("linkDlg").close(); });
+function takeLink(){
+  var t = EDIT.tabs[EDIT.cur];
+  t.groups[linkCur.gi].items.splice(linkCur.ii, 1);
+  return linkCur.it;
+}
+$("linkForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  var ti = +$("linkTab").value, gi = +$("linkGroup").value;
+  if (ti === EDIT.cur && gi === linkCur.gi){ $("linkDlg").close(); return; }
+  var it = takeLink();
+  EDIT.tabs[ti].groups[gi].items.push(it);
+  $("linkDlg").close(); renderEdit();
+});
+$("linkHide").addEventListener("click", function(){
+  var it = takeLink();
+  EDIT.hide.push(it.id);
+  $("linkDlg").close(); renderEdit();
+});
+
+/* タブの追加・名前変更・削除 */
+var tabCur = -1;
+function openTabDlg(i){
+  tabCur = i;
+  var t = EDIT.tabs[i];
+  $("tabTitle").textContent = i < 0 ? "タブを追加" : "タブを編集";
+  $("tabName").value = t ? t.name : "";
+  $("tabMsg").textContent = "";
+  var hasLinks = t && t.groups.some(function(g){ return g.items.length; });
+  $("tabDel").hidden = i < 0;
+  $("tabDel").disabled = !!hasLinks || EDIT.tabs.length < 2;
+  $("tabDel").title = hasLinks ? "中のリンクを別のタブへ移してから消せます" : "";
+  $("tabDlg").showModal();
+  $("tabName").focus();
+}
+$("tabCancel").addEventListener("click", function(){ $("tabDlg").close(); });
+$("tabForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  var n = $("tabName").value.trim();
+  if (!n){ $("tabMsg").textContent = "名前を入れてください"; return; }
+  if (n === "アーカイブ" || EDIT.tabs.some(function(t, i){ return t.name === n && i !== tabCur; })){ $("tabMsg").textContent = "その名前は使えません(同じ名前のタブがあります)"; return; }
+  if (tabCur < 0){ EDIT.tabs.push({ name: n, groups: [{ name: "", items: [] }] }); EDIT.cur = EDIT.tabs.length - 1; }
+  else EDIT.tabs[tabCur].name = n;
+  store("ichiTab", n);
+  $("tabDlg").close(); renderEdit();
+});
+$("tabDel").addEventListener("click", function(){
+  EDIT.tabs.splice(tabCur, 1);
+  EDIT.cur = Math.max(0, Math.min(EDIT.cur, EDIT.tabs.length - 1));
+  $("tabDlg").close(); renderEdit();
+});
+
+$("editBtn").addEventListener("click", startEdit);
+$("editCancel").addEventListener("click", endEdit);
+$("editSave").addEventListener("click", function(){
+  var btn = $("editSave"); btn.disabled = true; $("editMsg").textContent = "保存中…";
+  var layout = { tabs: EDIT.tabs.map(function(t){
+    return { n: t.name, g: t.groups.map(function(g){ return { n: g.name, i: g.items.map(function(it){ return it.id; }) }; }) };
+  }) };
+  api("saveLayout", { layout: layout, hide: EDIT.hide }).then(function(j){
+    btn.disabled = false;
+    saveJson("links", j.data);
+    TABS = j.data;
+    endEdit();
+  }).catch(function(er){
+    btn.disabled = false;
+    var m = (er && er.message) || "保存できませんでした";
+    $("editMsg").textContent = /不明な操作/.test(m) ? "保存するには、データ係(壱ホームAPI)を新しい版に更新する必要があります。" : m;
+  });
 });
 
 /* ── 設定 ── */
