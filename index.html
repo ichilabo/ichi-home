@@ -383,13 +383,13 @@ function showCached(){
     if (d){ p.render(d); if (p.box) $(p.box).classList.add("stale"); }
   });
 }
-function load(){
+function load(force){
   if (!cfg().api){ openSetup(); return; }
   $("reloadBtn").disabled = true;
   $("updated").textContent = "更新中…";
   var left = PARTS.length, needSetup = false, last = "";
   PARTS.forEach(function(p){
-    api(p.a).then(function(j){
+    api(p.a, force === true && p.a === "links" ? { force: true } : null).then(function(j){
       saveJson(p.a, j.data); p.render(j.data); last = j.at;
       if (p.box) $(p.box).classList.remove("stale");
     }).catch(function(er){
@@ -405,7 +405,7 @@ function load(){
     });
   });
 }
-$("reloadBtn").addEventListener("click", load);
+$("reloadBtn").addEventListener("click", function(){ load(true); });
 
 /* ── リンク追加(+ボタン) ── */
 function openAdd(){
