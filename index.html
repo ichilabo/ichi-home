@@ -30,6 +30,10 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;fl
 .brand h1{margin:0;font-size:20px;letter-spacing:.04em}
 .brand .date{color:var(--sub);font-size:13px}
 .brand .clock{font-size:20px;color:var(--sub)}
+.gsearch{flex:1 1 260px;max-width:440px;display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 14px}
+.gsearch:focus-within{border-color:var(--accent)}
+.gsearch input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;outline:none;padding:4px 0}
+.gsearch button{border:0;background:var(--accent);color:#fff;border-radius:999px;padding:4px 12px;cursor:pointer;font-size:12px}
 .reload{display:flex;align-items:center;gap:8px;color:var(--sub);font-size:12px}
 .reload button{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:4px 10px;cursor:pointer}
 .reload button:hover{border-color:var(--accent);color:var(--accent)}
@@ -164,6 +168,7 @@ dialog .row.split{justify-content:space-between}
 <div class="wrap">
   <header>
     <div class="brand"><h1>壱ホーム</h1><span class="date" id="date"></span><span class="clock num" id="clock">--:--</span></div>
+    <form class="gsearch" id="gsearch" action="https://www.google.com/search" method="get" target="_blank" rel="noopener" role="search"><input type="search" name="q" id="gq" placeholder="Googleで検索" aria-label="Googleで検索" autocomplete="off"><button type="submit">検索</button></form>
     <div class="reload"><span id="updated"></span><button type="button" id="reloadBtn">更新</button><button type="button" id="editBtn">編集</button><button type="button" class="icon-btn" id="setBtn" title="設定" aria-label="設定">⚙</button></div>
   </header>
 
@@ -760,6 +765,11 @@ $("tabDel").addEventListener("click", function(){
   $("tabDlg").close(); renderEdit();
 });
 
+$("gsearch").addEventListener("submit", function(e){
+  var q = $("gq").value.trim();
+  if (!q){ e.preventDefault(); return; }
+  setTimeout(function(){ $("gq").value = ""; }, 0);
+});
 $("editBtn").addEventListener("click", startEdit);
 $("editCancel").addEventListener("click", endEdit);
 $("editSave").addEventListener("click", function(){
