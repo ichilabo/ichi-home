@@ -332,18 +332,27 @@ function renderTabs(tabs, err){
   showTab(idx);
 }
 /* サイトのアイコン(読めないときは頭文字のまま) */
+var OWN_SITES = /(^|\.)ichilabo\.com$/;
 function favImg(u){
   var h = ""; try { h = new URL(u).hostname; } catch (e) {}
   if (!h) return "";
-  return '<img class="fav" alt="" loading="lazy" referrerpolicy="no-referrer" src="https://www.google.com/s2/favicons?sz=64&domain=' + encodeURIComponent(h) + '">';
+  var g = "https://www.google.com/s2/favicons?sz=64&domain=" + encodeURIComponent(h);
+  // 自分のサイトはGoogleの古い控えを使わず、サイトから直接読む(だめならGoogleの控え)
+  if (OWN_SITES.test(h)) return '<img class="fav" alt="" loading="lazy" referrerpolicy="no-referrer" src="https://' + h + '/favicon.ico" data-alt="' + g + '">';
+  return '<img class="fav" alt="" loading="lazy" referrerpolicy="no-referrer" src="' + g + '">';
+}
+function favFallback(im){
+  var a = im.getAttribute("data-alt");
+  if (!a) return false;
+  im.removeAttribute("data-alt"); im.src = a; return true;
 }
 $("links").addEventListener("load", function(e){
   var im = e.target; if (!im.classList || !im.classList.contains("fav")) return;
-  if (im.naturalWidth <= 16) { im.remove(); return; } // 既定の地球マーク=アイコン無し
+  if (im.naturalWidth <= 16) { if (!favFallback(im)) im.remove(); return; } // 既定の地球マーク=アイコン無し
   im.parentNode.classList.add("has-fav");
 }, true);
 $("links").addEventListener("error", function(e){
-  var im = e.target; if (im.classList && im.classList.contains("fav")) im.remove();
+  var im = e.target; if (im.classList && im.classList.contains("fav") && !favFallback(im)) im.remove();
 }, true);
 function showTab(i){
   var t = TABS[i]; if (!t) return;
