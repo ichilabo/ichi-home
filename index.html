@@ -339,7 +339,10 @@ function favImg(u){
   var g = "https://www.google.com/s2/favicons?sz=64&domain=" + encodeURIComponent(h);
   // 自分のサイトはGoogleの古い控えを使わず、サイトから直接読む(だめならGoogleの控え)
   if (OWN_SITES.test(h)) return '<img class="fav" alt="" loading="lazy" referrerpolicy="no-referrer" src="https://' + h + '/favicon.ico" data-alt="' + g + '">';
-  return '<img class="fav" alt="" loading="lazy" referrerpolicy="no-referrer" src="' + g + '">';
+  // ページ単位のアイコン(Keep・Gmail・Driveなどを見分けられる)。だめならドメイン単位
+  var p = ""; try { var x = new URL(u); p = x.origin + x.pathname; } catch (e) {}
+  var v = "https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=64&url=" + encodeURIComponent(p);
+  return '<img class="fav" alt="" loading="lazy" referrerpolicy="no-referrer" src="' + v + '" data-alt="' + g + '">';
 }
 function favFallback(im){
   var a = im.getAttribute("data-alt");
