@@ -432,11 +432,11 @@ function renderMarket(data, err){
   var time = "", ts = 0, html;
   t.items.forEach(function(q){ if (!q.error && q.time && (q.ts || 0) >= ts){ ts = q.ts || 0; time = q.time; } });
   if (t.heat){
-    var list = t.items.slice().sort(function(a, b){ return ((a.error ? 1 : 0) - (b.error ? 1 : 0)) || (a.error ? 0 : b.pct - a.pct); });
+    var list = t.items; // 位置は毎回同じ(並べ替えない)
     html = '<div class="heat">' + list.map(function(q){
       if (q.error) return '<div class="x"><b>' + esc(q.sym || q.name) + '</b><span>' + esc(q.name) + '</span><i>--</i></div>';
       return '<div style="background:' + heatBg(q.pct) + '" title="' + esc(q.sym + " " + q.name + " " + fmt(q.price, q.digits)) + '"><b>' + esc(q.sym) + '</b><span>' + esc(q.name) + '</span><i class="num">' + mkChange(q) + '</i></div>';
-    }).join("") + '</div><div class="mk-note">前日比の高い順。赤が上昇、緑が下落</div>';
+    }).join("") + '</div><div class="mk-note">前日比。赤が上昇、緑が下落(濃いほど大きい)</div>';
   } else {
     html = '<div class="mk">' + t.items.map(function(q){
       if (q.error) return '<span class="nm">' + esc(q.name) + '</span><span class="px muted">--</span><span class="ch muted">取得失敗</span>';
