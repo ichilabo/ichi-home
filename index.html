@@ -55,12 +55,15 @@ aside{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-
 .mk-tabs button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:2px 9px;font-size:12px;cursor:pointer;color:var(--sub)}
 .mk-tabs button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
 .mk .unit{font-size:11px;color:var(--sub);margin-left:1px}
-.heat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
-.heat div{border-radius:6px;padding:5px 4px;text-align:center;line-height:1.25;min-width:0;color:var(--ink)}
-.heat b{display:block;font-size:12px}
-.heat span{display:block;font-size:10px;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.heat i{display:block;font-style:normal;font-size:12px}
-.heat .x{color:var(--sub)}
+.tmap{position:relative;height:210px;border-radius:6px;overflow:hidden}
+.tmap div{position:absolute;box-sizing:border-box;border:1px solid var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.2;overflow:hidden;color:var(--ink);padding:1px}
+.tmap b{font-size:11px}
+.tmap span{font-size:10px;opacity:.85;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.tmap i{font-style:normal;font-size:10px}
+.tmap .lg b{font-size:15px}.tmap .lg i{font-size:13px}
+.tmap .md b{font-size:12px}.tmap .md i{font-size:11px}
+.tmap .sm b,.tmap .sm i{font-size:9px;letter-spacing:-.03em}
+.tmap .x{background:var(--accent-soft);color:var(--sub)}
 .mk-note{font-size:11px;color:var(--sub);margin-top:8px}
 
 .wx-now{display:flex;align-items:center;gap:12px}
@@ -411,6 +414,33 @@ function mkTabsOf(d){
   if (Array.isArray(d)) return [{ n: "主要", items: d }]; // データ係が古い版のとき
   return (d && d.tabs) || [];
 }
+/* 米国セクターの大きさ:S&P500に占める比率(%)。S&P社の2026年11月末の資料より。年に何回か見直すとよい */
+var SECTOR_W = { XLK: 34.6, XLF: 12.6, XLV: 10.5, XLY: 9.9, XLC: 9.5, XLI: 8.4, XLP: 5.2, XLE: 3.5, XLU: 2.2, XLRE: 1.9, XLB: 1.8 };
+/* 面積に比例したマス目に割り付ける(squarified treemap)。返り値は%の位置 */
+function treemap(items, W, H){
+  var total = items.reduce(function(a, it){ return a + it.w; }, 0) || 1;
+  var rest = items.map(function(it){ return { it: it, a: it.w / total * W * H }; });
+  var out = [], row = [], x = 0, y = 0, w = W, h = H;
+  function sum(r){ return r.reduce(function(a, c){ return a + c.a; }, 0); }
+  function worst(r, side){
+    var s = sum(r), mx = 0, mn = Infinity;
+    r.forEach(function(c){ mx = Math.max(mx, c.a); mn = Math.min(mn, c.a); });
+    return Math.max(side * side * mx / (s * s), s * s / (side * side * mn));
+  }
+  function place(){
+    var s = sum(row);
+    if (w >= h){ var rw = s / h, yy = y; row.forEach(function(c){ var rh = c.a / rw; out.push({ it: c.it, x: x, y: yy, w: rw, h: rh }); yy += rh; }); x += rw; w -= rw; }
+    else { var rh2 = s / w, xx = x; row.forEach(function(c){ var cw = c.a / rh2; out.push({ it: c.it, x: xx, y: y, w: cw, h: rh2 }); xx += cw; }); y += rh2; h -= rh2; }
+    row = [];
+  }
+  while (rest.length){
+    var side = Math.min(w, h);
+    if (!row.length || worst(row.concat([rest[0]]), side) <= worst(row, side)) row.push(rest.shift());
+    else place();
+  }
+  if (row.length) place();
+  return out.map(function(r){ return { it: r.it, x: r.x / W * 100, y: r.y / H * 100, w: r.w / W * 100, h: r.h / H * 100, pw: r.w, ph: r.h }; });
+}
 function heatBg(p){
   var a = Math.min(1, Math.abs(p) / 2.5) * 0.75 + 0.08;
   return p >= 0 ? "rgba(210,53,47," + a.toFixed(2) + ")" : "rgba(31,138,76," + a.toFixed(2) + ")";
@@ -432,11 +462,18 @@ function renderMarket(data, err){
   var time = "", ts = 0, html;
   t.items.forEach(function(q){ if (!q.error && q.time && (q.ts || 0) >= ts){ ts = q.ts || 0; time = q.time; } });
   if (t.heat){
-    var list = t.items; // 位置は毎回同じ(並べ替えない)
-    html = '<div class="heat">' + list.map(function(q){
-      if (q.error) return '<div class="x"><b>' + esc(q.sym || q.name) + '</b><span>' + esc(q.name) + '</span><i>--</i></div>';
-      return '<div style="background:' + heatBg(q.pct) + '" title="' + esc(q.sym + " " + q.name + " " + fmt(q.price, q.digits)) + '"><b>' + esc(q.sym) + '</b><span>' + esc(q.name) + '</span><i class="num">' + mkChange(q) + '</i></div>';
-    }).join("") + '</div><div class="mk-note">前日比。赤が上昇、緑が下落(濃いほど大きい)</div>';
+    var box = $("wMarket"), W = Math.max(200, (box.clientWidth || 340) - 28), H = 210;
+    var items = t.items.map(function(q){ return { q: q, w: SECTOR_W[q.sym] || 1 }; }).sort(function(a, b){ return b.w - a.w; });
+    html = '<div class="tmap">' + treemap(items, W, H).map(function(r){
+      var q = r.it.q, big = r.pw * r.ph;
+      var size = big > 9000 ? " lg" : big > 3500 ? " md" : (r.pw < 40 || r.ph < 30) ? " sm" : "";
+      var showName = r.pw > 64 && r.ph > 44;
+      var pos = 'left:' + r.x.toFixed(2) + '%;top:' + r.y.toFixed(2) + '%;width:' + r.w.toFixed(2) + '%;height:' + r.h.toFixed(2) + '%;';
+      var tip = q.sym + " " + q.name + "(比率" + (SECTOR_W[q.sym] || "?") + "%)" + (q.error ? "" : " " + fmt(q.price, q.digits));
+      if (q.error) return '<div class="x' + size + '" style="' + pos + '" title="' + esc(tip) + '"><b>' + esc(q.sym) + '</b><i>--</i></div>';
+      return '<div class="' + size.trim() + '" style="' + pos + 'background:' + heatBg(q.pct) + '" title="' + esc(tip) + '"><b>' + esc(q.sym) + '</b>' +
+        (showName ? '<span>' + esc(q.name) + '</span>' : '') + '<i class="num">' + (size === " sm" ? (q.pct >= 0 ? "+" : "") + q.pct.toFixed(1) + "%" : mkChange(q)) + '</i></div>';
+    }).join("") + '</div><div class="mk-note">大きさはS&amp;P500に占める比率、色は前日比(赤が上昇、緑が下落、濃いほど大きい)</div>';
   } else {
     html = '<div class="mk">' + t.items.map(function(q){
       if (q.error) return '<span class="nm">' + esc(q.name) + '</span><span class="px muted">--</span><span class="ch muted">取得失敗</span>';
@@ -448,6 +485,8 @@ function renderMarket(data, err){
   widgetBody("wMarket", chips + html);
   $("mkTime").textContent = time;
 }
+var mkResize = null;
+window.addEventListener("resize", function(){ clearTimeout(mkResize); mkResize = setTimeout(function(){ if (mkData) renderMarket(mkData); }, 200); });
 $("wMarket").addEventListener("click", function(e){
   var b = e.target.closest(".mk-tabs button"); if (!b) return;
   mkCur = b.getAttribute("data-n"); store("ichiMk", mkCur);
