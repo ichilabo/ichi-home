@@ -4,7 +4,7 @@
 
 ## どこで作っているか
 
-- 作成・改修は **Claude Duet** で行っています(2026年12月作成)。改修を頼むときは Claude Duet を開いてください。
+- 作成・改修は **Claude Duet** で行っています(2026年12月作成)。改修を頼むときは Claude Duet の「壱ホーム」チャンネルを開いてください。
 - 公開先: GitHub Pages(このリポジトリ)
 - データ: Google Apps Script「壱ホームAPI」(リンクはNotionのリンク表から取得)
 
