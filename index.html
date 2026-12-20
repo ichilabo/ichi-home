@@ -443,7 +443,7 @@ function treemap(items, W, H){
 }
 function heatBg(p){
   var a = Math.min(1, Math.abs(p) / 2.5) * 0.75 + 0.08;
-  return p >= 0 ? "rgba(210,53,47," + a.toFixed(2) + ")" : "rgba(31,138,76," + a.toFixed(2) + ")";
+  return p >= 0 ? "rgba(31,138,76," + a.toFixed(2) + ")" : "rgba(210,53,47," + a.toFixed(2) + ")"; // 上昇=緑、下落=赤(壱さんの希望)
 }
 function mkChange(q){
   var up = q.change >= 0, sign = up ? "+" : "";
@@ -473,7 +473,7 @@ function renderMarket(data, err){
       if (q.error) return '<div class="x' + size + '" style="' + pos + '" title="' + esc(tip) + '"><b>' + esc(q.sym) + '</b><i>--</i></div>';
       return '<div class="' + size.trim() + '" style="' + pos + 'background:' + heatBg(q.pct) + '" title="' + esc(tip) + '"><b>' + esc(q.sym) + '</b>' +
         (showName ? '<span>' + esc(q.name) + '</span>' : '') + '<i class="num">' + (size === " sm" ? (q.pct >= 0 ? "+" : "") + q.pct.toFixed(1) + "%" : mkChange(q)) + '</i></div>';
-    }).join("") + '</div><div class="mk-note">大きさはS&amp;P500に占める比率、色は前日比(赤が上昇、緑が下落、濃いほど大きい)</div>';
+    }).join("") + '</div><div class="mk-note">大きさはS&amp;P500に占める比率、色は前日比(緑が上昇、赤が下落、濃いほど大きい)</div>';
   } else {
     html = '<div class="mk">' + t.items.map(function(q){
       if (q.error) return '<span class="nm">' + esc(q.name) + '</span><span class="px muted">--</span><span class="ch muted">取得失敗</span>';
