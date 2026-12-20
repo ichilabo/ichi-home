@@ -51,6 +51,17 @@ aside{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-
 .mk .ch{text-align:right;font-size:12px;min-width:58px}
 .up{color:var(--up)}.down{color:var(--down)}
 .mk svg{display:block;width:100%;height:16px;grid-column:1/-1;margin-top:-4px}
+.mk-tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px}
+.mk-tabs button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:2px 9px;font-size:12px;cursor:pointer;color:var(--sub)}
+.mk-tabs button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.mk .unit{font-size:11px;color:var(--sub);margin-left:1px}
+.heat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.heat div{border-radius:6px;padding:5px 4px;text-align:center;line-height:1.25;min-width:0}
+.heat b{display:block;font-size:12px}
+.heat span{display:block;font-size:10px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.heat i{display:block;font-style:normal;font-size:12px}
+.heat .x{color:var(--sub)}
+.mk-note{font-size:11px;color:var(--sub);margin-top:8px}
 
 .wx-now{display:flex;align-items:center;gap:12px}
 .wx-now .ic{font-size:34px;line-height:1}
@@ -394,19 +405,54 @@ function spark(vals, up){
   var c = up ? "var(--up)" : "var(--down)";
   return '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><polyline points="' + pts.join(" ") + '" fill="none" stroke="' + c + '" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg>';
 }
-function renderMarket(list, err){
-  if (err || !list){ widgetBody("wMarket", '<div class="err">' + esc(err || "取得できませんでした") + '</div>'); return; }
-  var time = "";
-  var html = '<div class="mk">' + list.map(function(q){
-    if (q.error) return '<span class="nm">' + esc(q.name) + '</span><span class="px muted">--</span><span class="ch muted">取得失敗</span>';
-    time = time || q.time;
-    var up = q.change >= 0, cls = up ? "up" : "down", sign = up ? "+" : "";
-    return '<span class="nm">' + esc(q.name) + '</span><span class="px num">' + fmt(q.price, q.digits) + '</span>' +
-      '<span class="ch num ' + cls + '">' + sign + q.pct.toFixed(2) + '%</span>' + spark(q.spark, up);
-  }).join("") + '</div>';
-  widgetBody("wMarket", html);
-  $("wMarket").querySelector("h3").lastElementChild.textContent = time;
+/* マーケットはタブで切り替え(指数・為替金利・米国セクター・商品ほか) */
+var mkData = null, mkCur = store("ichiMk") || "";
+function mkTabsOf(d){
+  if (Array.isArray(d)) return [{ n: "主要", items: d }]; // データ係が古い版のとき
+  return (d && d.tabs) || [];
 }
+function heatBg(p){
+  var a = Math.min(1, Math.abs(p) / 2.5) * 0.75 + 0.08;
+  return p >= 0 ? "rgba(210,53,47," + a.toFixed(2) + ")" : "rgba(31,138,76," + a.toFixed(2) + ")";
+}
+function mkChange(q){
+  var up = q.change >= 0, sign = up ? "+" : "";
+  if (q.pt) return sign + q.change.toFixed(q.digits) + "pt"; // 金利は差を出す
+  return sign + q.pct.toFixed(2) + "%";
+}
+function renderMarket(data, err){
+  if (err || !data){ widgetBody("wMarket", '<div class="err">' + esc(err || "取得できませんでした") + '</div>'); return; }
+  mkData = data;
+  var tabs = mkTabsOf(data);
+  if (!tabs.length){ widgetBody("wMarket", '<div class="err">取得できませんでした</div>'); return; }
+  var t = tabs.filter(function(x){ return x.n === mkCur; })[0] || tabs[0];
+  var chips = tabs.length > 1 ? '<div class="mk-tabs">' + tabs.map(function(x){
+    return '<button type="button" data-n="' + esc(x.n) + '" aria-pressed="' + (x === t) + '">' + esc(x.n) + '</button>';
+  }).join("") + '</div>' : "";
+  var time = "", ts = 0, html;
+  t.items.forEach(function(q){ if (!q.error && q.time && (q.ts || 0) >= ts){ ts = q.ts || 0; time = q.time; } });
+  if (t.heat){
+    var list = t.items.slice().sort(function(a, b){ return ((a.error ? 1 : 0) - (b.error ? 1 : 0)) || (a.error ? 0 : b.pct - a.pct); });
+    html = '<div class="heat">' + list.map(function(q){
+      if (q.error) return '<div class="x"><b>' + esc(q.sym || q.name) + '</b><span>' + esc(q.name) + '</span><i>--</i></div>';
+      return '<div style="background:' + heatBg(q.pct) + '" title="' + esc(q.sym + " " + q.name + " " + fmt(q.price, q.digits)) + '"><b>' + esc(q.sym) + '</b><span>' + esc(q.name) + '</span><i class="num">' + mkChange(q) + '</i></div>';
+    }).join("") + '</div><div class="mk-note">前日比の高い順。赤が上昇、緑が下落</div>';
+  } else {
+    html = '<div class="mk">' + t.items.map(function(q){
+      if (q.error) return '<span class="nm">' + esc(q.name) + '</span><span class="px muted">--</span><span class="ch muted">取得失敗</span>';
+      var up = q.change >= 0, cls = up ? "up" : "down";
+      return '<span class="nm" title="' + esc(q.sym || "") + '">' + esc(q.name) + '</span><span class="px num">' + fmt(q.price, q.digits) + (q.unit ? '<span class="unit">' + esc(q.unit) + '</span>' : '') + '</span>' +
+        '<span class="ch num ' + cls + '">' + mkChange(q) + '</span>' + spark(q.spark, up);
+    }).join("") + '</div>';
+  }
+  widgetBody("wMarket", chips + html);
+  $("mkTime").textContent = time;
+}
+$("wMarket").addEventListener("click", function(e){
+  var b = e.target.closest(".mk-tabs button"); if (!b) return;
+  mkCur = b.getAttribute("data-n"); store("ichiMk", mkCur);
+  if (mkData) renderMarket(mkData);
+});
 
 /* 天気 */
 function wxChips(){
