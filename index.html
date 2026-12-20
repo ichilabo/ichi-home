@@ -49,7 +49,9 @@ aside{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-
 .mk .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mk .px{text-align:right}
 .mk .ch{text-align:right;font-size:12px;min-width:58px}
-.up{color:var(--up)}.down{color:var(--down)}
+/* マーケットの値動きは上昇=緑、下落=赤(壱さんの希望) */
+:root{--gain:var(--down);--loss:var(--up)}
+.up{color:var(--gain)}.down{color:var(--loss)}
 .mk svg{display:block;width:100%;height:16px;grid-column:1/-1;margin-top:-4px}
 .mk-tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px}
 .mk-tabs button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:2px 9px;font-size:12px;cursor:pointer;color:var(--sub)}
@@ -405,7 +407,7 @@ function spark(vals, up){
   if (!vals || vals.length < 2) return "";
   var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals), r = (max - min) || 1, W = 100, H = 16;
   var pts = vals.map(function(v, i){ return (i / (vals.length - 1) * W).toFixed(1) + "," + (H - 1 - (v - min) / r * (H - 2)).toFixed(1); });
-  var c = up ? "var(--up)" : "var(--down)";
+  var c = up ? "var(--gain)" : "var(--loss)";
   return '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><polyline points="' + pts.join(" ") + '" fill="none" stroke="' + c + '" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg>';
 }
 /* マーケットはタブで切り替え(指数・為替金利・米国セクター・商品ほか) */
